@@ -47,7 +47,7 @@ export default function ShareCardSheet({
 
   useEffect(() => {
     if (!link) return;
-    QRCode.toDataURL(link.url, { margin: 1, width: 480, color: { dark: '#020617', light: '#ffffff' } })
+    QRCode.toDataURL(link.url, { margin: 1, width: 480, color: { dark: '#0b0b0b', light: '#ffffff' } })
       .then(setQr)
       .catch(() => setQr(null));
   }, [link]);
@@ -97,99 +97,82 @@ export default function ShareCardSheet({
       type="button"
       onClick={() => setKind(k)}
       aria-pressed={kind === k}
-      className={`w-full text-left flex gap-3 p-3 rounded-xl border transition ${
-        kind === k ? 'border-amber-500/70 bg-amber-500/10' : 'border-slate-800 bg-slate-950/40 hover:border-slate-700'
-      }`}
+      className={`w-full text-left flex gap-3 p-4 rounded-[20px] [&_svg]:w-[22px] [&_svg]:h-[22px] ${kind === k ? 'bg-[#3dff50]' : 'bg-white'}`}
     >
-      <span className={`mt-0.5 shrink-0 ${kind === k ? 'text-amber-400' : 'text-slate-400'}`}>{icon}</span>
+      <span className="shrink-0">{icon}</span>
       <span>
-        <span className="block text-sm font-semibold text-slate-100">{title}</span>
-        <span className="block text-xs text-slate-400 leading-relaxed mt-0.5">{body}</span>
+        <span className="block t-name">{title}</span>
+        <span className="block mt-1 text-[15px]">{body}</span>
       </span>
     </button>
   );
 
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-card-title"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl pb-12 sm:pb-6"
-      >
-        <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md flex items-start justify-between gap-3 px-4 pt-4 pb-3 border-b border-slate-800">
-          <div className="min-w-0">
-            <p className="text-xs text-slate-400">Share or hand over</p>
-            <h2 id="share-card-title" className="text-lg font-semibold text-slate-100 leading-tight truncate">{label}</h2>
+    <div className="t-scrim z-[60]" onClick={onClose}>
+      <div className="t-mid max-sm:items-end">
+        <div role="dialog" aria-modal="true" aria-labelledby="share-card-title" onClick={(e) => e.stopPropagation()} className="t-pop">
+          <div className="t-pophead">
+            <div>
+              <p>Share or hand over</p>
+              <h2 id="share-card-title" className="t-h2 mt-1">{label}</h2>
+            </div>
+            <CloseButton onClick={onClose} />
           </div>
-          <CloseButton onClick={onClose} />
-        </div>
 
-        {!link ? (
-          <div className="px-4 pt-4 space-y-3">
-            {option('copy', <Gift className="w-5 h-5" />, 'Share a copy',
-              'They get their own copy of this card, photos and notes included. Yours stays as it is.')}
-            {option('transfer', <Handshake className="w-5 h-5" />, 'Hand it over',
-              "For gear you're physically giving away. When they add it, your card moves to your restock list with a note saying who has it.")}
+          {!link ? (
+            <div className="grid gap-2">
+              {option('copy', <Gift />, 'Share a copy',
+                'They get their own copy of this card, photos and notes included. Yours stays as it is.')}
+              {option('transfer', <Handshake />, 'Hand it over',
+                "For gear you're physically giving away. When they add it, your card moves to your restock list with a note saying who has it.")}
 
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              The link works once and expires after 30 days. Anyone you send it to will see the photos, specs and notes.
-            </p>
+              <p className="t-fine px-2.5 py-1.5">
+                The link works once and expires after 30 days. Anyone you send it to will see the photos, specs and notes.
+              </p>
 
-            {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-px" /><span>{error}</span>
-              </div>
-            )}
+              {error && <div role="alert" className="t-msg"><AlertTriangle /><span>{error}</span></div>}
 
-            <button
-              onClick={create}
-              disabled={creating}
-              className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-mono text-xs font-bold py-3 flex items-center justify-center gap-2 transition"
-            >
-              {creating && <Loader2 className="w-4 h-4 animate-spin" />}
-              {kind === 'transfer' ? 'CREATE HAND-OVER LINK' : 'CREATE GIFT LINK'}
-            </button>
-          </div>
-        ) : (
-          <div className="px-4 pt-4 space-y-4">
-            <div className="flex flex-col items-center text-center">
-              <p className="text-sm text-slate-200">
+              <button onClick={create} disabled={creating} className="t-btn w-full">
+                {creating && <Loader2 className="animate-spin" />}
+                {kind === 'transfer' ? 'Create hand-over link' : 'Create gift link'}
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              <p className="px-2.5 pb-1.5">
                 {link.kind === 'transfer'
                   ? 'Ask them to scan this, or send them the link. Your card moves to your restock list once they add it.'
                   : 'Ask them to scan this, or send them the link.'}
               </p>
-              <div className="mt-3 w-56 h-56 rounded-xl bg-white p-2 flex items-center justify-center">
-                {qr
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={qr} alt={`QR code for ${link.url}`} className="w-full h-full" />
-                  : <Loader2 className="w-6 h-6 text-slate-400 animate-spin" />}
+              <div className="t-row p-4">
+                <div className="mx-auto w-full max-w-[240px] aspect-square flex items-center justify-center">
+                  {qr
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={qr} alt={`QR code for ${link.url}`} className="w-full h-full" />
+                    : <Loader2 className="w-7 h-7 animate-spin" />}
+                </div>
+                <p className="mt-2 text-sm break-all text-center select-all">{link.url}</p>
               </div>
-            </div>
 
-            <p className="text-[11px] font-mono text-slate-400 break-all text-center select-all">{link.url}</p>
+              {error && <p role="alert" className="t-msg">{error}</p>}
 
-            {error && <p className="text-xs text-red-300 text-center">{error}</p>}
-
-            {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
-              <div className="grid grid-cols-2 gap-2">
-                <button onClick={copyLink} className="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-semibold min-h-11 flex items-center justify-center gap-2 transition">
-                  {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
+                <div className="t-two">
+                  <button onClick={copyLink} className="t-btn3 min-h-[54px]">
+                    {copied ? <Check /> : <Copy />}
+                    {copied ? 'Copied' : 'Copy link'}
+                  </button>
+                  <button onClick={shareLink} className="t-btn"><Share2 /> Send…</button>
+                </div>
+              ) : (
+                <button onClick={copyLink} className="t-btn w-full">
+                  {copied ? <Check /> : <Copy />}
                   {copied ? 'Copied' : 'Copy link'}
                 </button>
-                <button onClick={shareLink} className="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold min-h-11 flex items-center justify-center gap-2 transition">
-                  <Share2 className="w-4 h-4" /> Send…
-                </button>
-              </div>
-            ) : (
-              <button onClick={copyLink} className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold min-h-11 flex items-center justify-center gap-2 transition">
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Copied' : 'Copy link'}
-              </button>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

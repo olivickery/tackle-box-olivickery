@@ -1,11 +1,11 @@
 import React from 'react';
 
-/** Brand wordmark: "Tacklebox" in white, "IQ" in the amber accent. */
-export default function Wordmark({ className = '' }: { className?: string }) {
+/** Brand wordmark, set wide and heavy. `mark` adds the black "IQ" tile used on the public pages. */
+export default function Wordmark({ className = '', mark = false }: { className?: string; mark?: boolean }) {
   return (
-    <span className={`font-bold tracking-tight whitespace-nowrap ${className}`}>
-      <span className="text-slate-100">Tacklebox</span>{' '}
-      <span className="text-amber-500">IQ</span>
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      {mark && <span className="t-mark" aria-hidden="true">IQ</span>}
+      <span className="t-wm">Tacklebox IQ</span>
     </span>
   );
 }

@@ -15,11 +15,11 @@ export default function AppleIcon() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#020617',
+          background: '#0b0b0b',
         }}
       >
-        <div style={{ color: '#f59e0b', fontSize: 92, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>IQ</div>
-        <div style={{ color: '#f1f5f9', fontSize: 22, fontWeight: 700, letterSpacing: 1, marginTop: 6 }}>Tacklebox</div>
+        <div style={{ color: '#3dff50', fontSize: 92, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>IQ</div>
+        <div style={{ color: '#ffffff', fontSize: 22, fontWeight: 700, letterSpacing: 1, marginTop: 6 }}>Tacklebox</div>
       </div>
     ),
     size

@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
-import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
-import Wordmark from '../../../components/Wordmark';
+import PublicHeader from '../../../components/PublicHeader';
 import LegalFooter from '../../../components/LegalFooter';
 import { normalizeSupabaseUrl } from '../../../lib/supabase';
 import { parseSharedCard, headlineFor, UUID_RE, type SharedCard } from '../../../lib/sharedCards';
@@ -49,19 +48,12 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
   const shared = await loadCard(id);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-amber-500 selection:text-slate-950">
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900 pt-[env(safe-area-inset-top)]">
-        <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <Link href="/" className="text-base leading-none hover:opacity-80 transition"><Wordmark /></Link>
-          <Link href="/" className="text-xs font-mono font-bold text-amber-400 hover:text-amber-300 transition whitespace-nowrap">Open the app</Link>
-        </div>
-      </header>
-
-      <main className="max-w-xl mx-auto px-4 py-8">
+    <div className="min-h-screen">
+      <PublicHeader action="Open the app" />
+      <main className="w-full max-w-[1080px] mx-auto px-2.5 pt-1.5 sm:pt-7">
         <ClaimCard id={id} initial={shared} />
+        <LegalFooter className="mt-2" />
       </main>
-
-      <LegalFooter />
     </div>
   );
 }

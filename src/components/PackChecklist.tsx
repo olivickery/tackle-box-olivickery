@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bookmark, Check, ClipboardList, Loader2, Package, Plus, RotateCcw, ShoppingBag, Trash2, Undo2, X } from 'lucide-react';
+import { Bookmark, Check, Loader2, Package, Trash2 } from 'lucide-react';
 import InventoryPicker, { type PickerItem } from './InventoryPicker';
 import { AmazonLink, AmazonDisclosure } from './AmazonLink';
 import SectionHeader from './SectionHeader';
@@ -32,30 +32,39 @@ export interface PackGap {
 /** Small status label for a gap item; renders nothing until it's been added. */
 export function GapStatusTag({ status }: { status: GapStatus }) {
   if (status === 'pending') return null;
-  const styles: Record<Exclude<GapStatus, 'pending'>, { cls: string; label: string; Icon: typeof Check }> = {
-    'on-list': { cls: 'text-emerald-400', label: 'On restock list', Icon: Check },
-    bought: { cls: 'text-emerald-400', label: 'Bought', Icon: Check },
-    removed: { cls: 'text-red-400', label: 'Removed from restock list', Icon: X },
-  };
-  const { cls, label, Icon } = styles[status];
-  return (
-    <span className={`text-[10px] font-mono flex items-center gap-1 shrink-0 ${cls}`}>
-      <Icon className="w-3 h-3" /> {label}
-    </span>
-  );
+  const label = { 'on-list': 'On restock list', bought: 'Bought', removed: 'Removed' }[status];
+  return <span className={`t-tag ${status === 'removed' ? 'black' : ''}`}>{label}</span>;
 }
 
 /** "Re-add" button shown next to a gap that was removed from the restock list. */
 export function ReAddGapButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      className="text-[10px] font-mono font-bold px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 flex items-center gap-1 shrink-0 transition disabled:opacity-60"
-    >
-      <Undo2 className="w-3 h-3" /> {busy ? 'Adding…' : 'Re-add'}
+    <button type="button" onClick={onClick} disabled={busy} className="t-btn2 shrink-0 px-3.5 text-[15px]">
+      {busy ? 'Adding…' : 'Re-add'}
     </button>
+  );
+}
+
+/** Gear the plan suggests that isn't in the tackle box, each with its restock status and an Amazon link. */
+export function GapList({ gaps, onReAdd, reAddingGap }: { gaps: PackGap[]; onReAdd: (item: string) => void; reAddingGap: string | null }) {
+  return (
+    <ul className="t-box t-gaps">
+      {gaps.map((gap, idx) => (
+        <li key={idx}>
+          <div className="min-w-0">
+            <p className={`t-name ${gap.status === 'removed' ? 'line-through' : ''}`}>{gap.item}</p>
+            {gap.status === 'removed' && <p className="t-mute text-[15px]">Removed from restock list</p>}
+            {gap.reason && <p>{gap.reason}</p>}
+          </div>
+          <div className="flex flex-col items-end shrink-0 pt-0.5">
+            {gap.status === 'removed'
+              ? <ReAddGapButton onClick={() => onReAdd(gap.item)} busy={reAddingGap === gap.item} />
+              : <GapStatusTag status={gap.status} />}
+            <AmazonLink name={gap.item} compact />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -119,14 +128,14 @@ function SwipeRow({ onRemove, label, children }: { onRemove: () => void; label: 
   const reveal = Math.min(1, -dx / SWIPE_REMOVE_PX);
 
   return (
-    <li className="relative rounded-xl overflow-hidden group">
+    <li className="relative rounded-[20px] overflow-hidden group">
       {/* Revealed behind the row while swiping */}
       <div
-        className="absolute inset-0 flex items-center justify-end pr-4 rounded-xl bg-red-600 text-white font-bold gap-1.5"
+        className="absolute inset-0 flex items-center justify-end gap-2 pr-5 rounded-[20px] bg-[#0b0b0b] text-white font-semibold"
         style={{ opacity: reveal }}
         aria-hidden="true"
       >
-        <Trash2 className="w-4 h-4" /> Remove
+        <Trash2 className="w-5 h-5" /> Remove
       </div>
       <div
         className="relative flex items-stretch"
@@ -152,9 +161,10 @@ function SwipeRow({ onRemove, label, children }: { onRemove: () => void; label: 
           type="button"
           onClick={onRemove}
           aria-label={`Remove ${label} from this list`}
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-red-400 hover:bg-slate-700 transition max-sm:sr-only sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+          title="Remove from this list"
+          className="absolute right-[68px] top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center rounded-[14px] bg-white max-sm:sr-only sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <Trash2 className="w-[18px] h-[18px]" />
         </button>
       </div>
     </li>
@@ -236,39 +246,33 @@ export default function PackChecklist({
 
   const renderEntry = (entry: PackEntry) => {
     const isChecked = checked.has(entry.id);
+    // Things typed in by hand have no photo; gear from the tackle box always gets one (or the stand-in).
+    const isGear = !entry.custom || !!entry.gearId;
     return (
       <SwipeRow key={entry.id} label={entry.name} onRemove={() => remove(entry)}>
         <button
           type="button"
           onClick={() => onToggle(entry.id)}
           aria-pressed={isChecked}
-          className={`w-full text-left flex items-center gap-3 p-2.5 sm:pr-11 rounded-xl border transition select-none ${
-            isChecked ? 'bg-slate-900 border-emerald-500/30' : 'bg-slate-950 border-slate-800 hover:border-slate-700'
-          }`}
+          className={`t-ckrow select-none ${isGear ? '' : 'own'}`}
         >
-          <span className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
-            isChecked ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-slate-600'
-          }`}>
-            {isChecked && <Check className="w-4 h-4 stroke-[3]" />}
-          </span>
-          {(!entry.custom || entry.gearId) && (entry.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={entry.image} alt="" draggable={false} className={`w-11 h-11 object-cover rounded-lg shrink-0 transition ${isChecked ? 'opacity-50' : ''}`} />
-          ) : (
-            <span className="w-11 h-11 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">
-              <Package className="w-4 h-4 text-slate-500" />
+          {isGear && (
+            <span className="t-th">
+              {entry.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={entry.image} alt="" draggable={false} />
+              ) : (
+                <span className="t-blank"><Package /></span>
+              )}
             </span>
-          ))}
-          <span className="min-w-0 flex-1">
-            <span className={`block truncate ${isChecked ? 'text-slate-500 line-through' : 'text-slate-100'}`}>
-              {entry.brand && <span className={isChecked ? '' : 'text-amber-400'}>{entry.brand} </span>}
-              {entry.name}
-            </span>
-            {entry.detail && <span className="block text-[10px] text-slate-500 truncate">{entry.detail}</span>}
-            {entry.reason && !isChecked && (
-              <span className="block text-[10px] text-slate-400 font-sans mt-0.5 leading-snug">{entry.reason}</span>
-            )}
+          )}
+          <span className="min-w-0 sm:group-hover:pr-14">
+            {entry.brand && <span className="block">{entry.brand}</span>}
+            <span className="t-name block">{entry.name}</span>
+            {entry.detail && <span className="block t-mute text-[15px]">{entry.detail}</span>}
+            {entry.reason && !isChecked && <span className="block text-[15px]">{entry.reason}</span>}
           </span>
+          <span className="t-tick"><Check /></span>
         </button>
       </SwipeRow>
     );
@@ -276,189 +280,107 @@ export default function PackChecklist({
 
   return (
     <section aria-label={title}>
-      <SectionHeader icon={<ClipboardList />} title={title} subtitle={tripLabel} onClose={onClose} closeLabel="Close checklist" />
-      <div>
-        <div className="w-full bg-slate-900 border border-slate-800 rounded-2xl font-mono text-xs pb-6">
-          {/* Progress */}
-          <div className="rounded-t-2xl px-5 pt-4 pb-4 border-b border-slate-800">
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className={allPacked ? 'text-emerald-400 font-bold' : 'text-slate-300'}>
-                  {allPacked ? 'All packed. Tight lines!' : `${packed} of ${total} packed`}
-                </span>
-                <span className="text-slate-500">{pct}%</span>
-              </div>
-              <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className={`h-full rounded-full transition-all duration-300 ${allPacked ? 'bg-emerald-500' : 'bg-amber-500'}`} style={{ width: `${pct}%` }} />
-              </div>
-            </div>
-          </div>
+      <SectionHeader title={title} subtitle={tripLabel} onClose={onClose} closeLabel="Close checklist" />
 
-          {/* Tactics from the trip plan */}
-          {tactics && (
-            <div className="px-5 pt-4">
-              <div className="bg-amber-500/10 border border-amber-500/30 p-3.5 rounded-xl">
-                <span className="text-[10px] uppercase font-bold text-amber-400 block mb-1">Tactics</span>
-                <p className="text-slate-200 leading-relaxed text-[11px] font-sans">{tactics}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Gear to pack */}
-          <div className="px-5 pt-4">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5" /> From your tackle box
-              </h3>
-              {gearEntries.length > 0 && <span className="text-[10px] text-slate-500 sm:hidden">Swipe left to remove</span>}
-            </div>
-            {gearEntries.length === 0 ? (
-              <p className="text-slate-500 py-2">No tackle box gear on this list.</p>
-            ) : (
-              <ul className="space-y-2">{gearEntries.map(renderEntry)}</ul>
-            )}
-            {hiddenCount > 0 && (
-              <button onClick={onRestoreHidden} className="mt-2 text-[11px] text-slate-400 hover:text-slate-200 underline underline-offset-2">
-                Restore {hiddenCount} removed {hiddenCount === 1 ? 'item' : 'items'}
-              </button>
-            )}
-          </div>
-
-          {/* Added by the user */}
-          <div className="px-5 pt-5">
-            <h3 className="text-[10px] uppercase font-bold text-slate-400 mb-2 flex items-center gap-1.5">
-              <Plus className="w-3.5 h-3.5" /> Added by you
-            </h3>
-            {customEntries.length > 0 && <ul className="space-y-2 mb-3">{customEntries.map(renderEntry)}</ul>}
-            <button
-              type="button"
-              onClick={() => setIsPickerOpen(true)}
-              className="w-full py-3 rounded-xl bg-slate-100 hover:bg-white text-slate-950 font-sans font-bold flex items-center justify-center gap-2 transition"
-            >
-              <Package className="w-4 h-4" /> Add from your tackle box
-            </button>
-            <form onSubmit={submitCustom} className="flex gap-2 mt-2">
-              <input
-                type="text"
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder="Other: sunscreen, bait…"
-                maxLength={60}
-                aria-label="Add something that isn't in your tackle box"
-                className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-100 placeholder-slate-500 focus:border-amber-500 outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!customName.trim()}
-                className="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center gap-1 transition disabled:opacity-40"
-              >
-                <Plus className="w-4 h-4" /> Add
-              </button>
-            </form>
-          </div>
-
-          {/* Gaps */}
-          {gaps.length > 0 && (
-            <div className="px-5 pt-5">
-              <h3 className="text-[10px] uppercase font-bold text-red-400 mb-2 flex items-center gap-1.5">
-                <ShoppingBag className="w-3.5 h-3.5" /> Not in your tackle box
-              </h3>
-              <ul className="space-y-2">
-                {gaps.map((gap, idx) => (
-                  <li key={idx} className="p-2.5 rounded-xl border border-dashed border-red-500/30 bg-slate-950">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={gap.status === 'removed' ? 'text-slate-500 line-through' : 'text-slate-200'}>{gap.item}</span>
-                      <span className="flex items-center gap-1.5 shrink-0">
-                        {gap.status === 'removed'
-                          ? <ReAddGapButton onClick={() => onReAddGap(gap.item)} busy={reAddingGap === gap.item} />
-                          : <GapStatusTag status={gap.status} />}
-                        <AmazonLink name={gap.item} compact />
-                      </span>
-                    </div>
-                    {gap.status === 'removed' && <p className="text-[10px] text-red-400/80 mt-0.5">Removed from restock list</p>}
-                    {gap.reason && <p className="text-[10px] text-slate-400 font-sans mt-0.5 leading-snug">{gap.reason}</p>}
-                  </li>
-                ))}
-              </ul>
-              {gapsToAdd > 0 && (
-                <button
-                  onClick={onAddGaps}
-                  disabled={isAddingGaps}
-                  className="mt-3 w-full py-2.5 rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-300 font-bold flex items-center justify-center gap-2 transition disabled:opacity-60"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  {isAddingGaps ? 'Adding…' : `Add ${gapsToAdd === 1 ? '1 item' : `${gapsToAdd} items`} to restock list`}
-                </button>
-              )}
-              <AmazonDisclosure className="mt-3" />
-            </div>
-          )}
-
-          {/* Save as a named pack list (planner only) */}
-          {save && (
-            <div className="px-5 pt-6">
-              {save.saved ? (
-                <div className="flex items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2.5">
-                  <span className="text-emerald-400 flex items-center gap-1.5"><Check className="w-4 h-4" /> Saved to your pack lists</span>
-                  <Link href="/packs" className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2 shrink-0">View</Link>
-                </div>
-              ) : isSaveFormOpen ? (
-                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-3">
-                  <div>
-                    <label htmlFor="pack-title" className="block text-slate-300 mb-1.5 font-sans font-semibold text-xs">Name this pack list</label>
-                    <input
-                      id="pack-title"
-                      type="text"
-                      value={saveTitle}
-                      onChange={(e) => setSaveTitle(e.target.value)}
-                      maxLength={80}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-slate-100 focus:border-amber-500 outline-none text-base sm:text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="pack-date" className="block text-slate-300 mb-1.5 font-sans font-semibold text-xs">Trip date (optional)</label>
-                    <input
-                      id="pack-date"
-                      type="date"
-                      value={saveDate}
-                      onChange={(e) => setSaveDate(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-slate-100 focus:border-amber-500 outline-none text-base sm:text-xs [color-scheme:dark]"
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => setIsSaveFormOpen(false)} className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
-                    <button
-                      onClick={() => save.onSave(saveTitle.trim() || save.defaultTitle, saveDate)}
-                      disabled={save.saving}
-                      className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-sans font-bold transition disabled:opacity-60 flex items-center justify-center gap-2"
-                    >
-                      {save.saving && <Loader2 className="w-4 h-4 animate-spin" />} Save pack list
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  onClick={() => { setSaveTitle(save.defaultTitle); setSaveDate(''); setIsSaveFormOpen(true); }}
-                  className="w-full py-2.5 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-200 font-sans font-bold transition flex items-center justify-center gap-2 text-sm"
-                >
-                  <Bookmark className="w-4 h-4" /> Save pack list
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Footer */}
-          <div className="px-5 pt-6 flex gap-2">
-            <button
-              onClick={onReset}
-              disabled={packed === 0}
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center gap-1.5 transition disabled:opacity-40"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Uncheck all
-            </button>
-          </div>
+      {/* Progress */}
+      <div className="px-2 pb-6">
+        <div className="t-pb h-[22px] rounded-[11px]" role="progressbar" aria-label="Packed" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${pct}%` }} />
         </div>
+        <p className="t-name text-[18px] mt-2">{allPacked ? 'All packed. Tight lines!' : `${packed} of ${total} packed`}</p>
       </div>
+
+      {/* Tactics from the trip plan */}
+      {tactics && (
+        <div className="t-box !px-[18px] !pt-[18px] !pb-5">
+          <h2 className="t-h3">Tactics</h2>
+          <p className="mt-2 text-[17px] leading-[1.45]">{tactics}</p>
+        </div>
+      )}
+
+      {/* Gear to pack */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2 pt-[30px] pb-2.5">
+        <h2 className="t-h3 whitespace-nowrap">From your tackle box</h2>
+        {gearEntries.length > 0 && <span className="t-fine sm:hidden shrink-0">Swipe left to remove</span>}
+      </div>
+      {gearEntries.length === 0 ? (
+        <p className="px-2">No tackle box gear on this list.</p>
+      ) : (
+        <ul className="t-box t-ck">{gearEntries.map(renderEntry)}</ul>
+      )}
+      {hiddenCount > 0 && (
+        <button onClick={onRestoreHidden} className="t-lnk mx-2">
+          Restore {hiddenCount} removed {hiddenCount === 1 ? 'item' : 'items'}
+        </button>
+      )}
+
+      {/* Added by the user */}
+      <h2 className="t-h3 px-2 pt-[30px] pb-2.5">Added by you</h2>
+      {customEntries.length > 0 && <ul className="t-box t-ck mb-[18px]">{customEntries.map(renderEntry)}</ul>}
+      <button type="button" onClick={() => setIsPickerOpen(true)} className="t-btn w-full">Add from your tackle box</button>
+      <form onSubmit={submitCustom} className="flex gap-2 mt-2.5">
+        <input
+          type="text"
+          value={customName}
+          onChange={(e) => setCustomName(e.target.value)}
+          placeholder="Other: sunscreen, bait…"
+          maxLength={60}
+          aria-label="Add something that isn't in your tackle box"
+          className="t-in on-page"
+        />
+        <button type="submit" disabled={!customName.trim()} className="t-btn2 shrink-0">Add</button>
+      </form>
+
+      {/* Gaps */}
+      {gaps.length > 0 && (
+        <>
+          <h2 className="t-h3 px-2 pt-[30px] pb-2.5">Not in your tackle box</h2>
+          <GapList gaps={gaps} onReAdd={onReAddGap} reAddingGap={reAddingGap} />
+          {gapsToAdd > 0 && (
+            <button onClick={onAddGaps} disabled={isAddingGaps} className="t-btn2 w-full mt-3">
+              {isAddingGaps ? 'Adding…' : `Add ${gapsToAdd === 1 ? 'missing item' : `${gapsToAdd} missing items`} to restock list`}
+            </button>
+          )}
+          <AmazonDisclosure className="mt-3 px-2" />
+        </>
+      )}
+
+      {/* Save as a named pack list (planner only) */}
+      {save && (
+        <div className="pt-6">
+          {save.saved ? (
+            <SavedNote />
+          ) : isSaveFormOpen ? (
+            <div className="t-box grid gap-3.5 !pt-4">
+              <label className="t-field">
+                <span>Name this pack list</span>
+                <input id="pack-title" type="text" value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} maxLength={80} className="t-in" />
+              </label>
+              <label className="t-field">
+                <span>Trip date (optional)</span>
+                <input id="pack-date" type="date" value={saveDate} onChange={(e) => setSaveDate(e.target.value)} className="t-in" />
+              </label>
+              <div className="flex gap-2">
+                <button onClick={() => setIsSaveFormOpen(false)} className="t-btn3">Cancel</button>
+                <button onClick={() => save.onSave(saveTitle.trim() || save.defaultTitle, saveDate)} disabled={save.saving} className="t-btn flex-1">
+                  {save.saving && <Loader2 className="animate-spin" />} Save pack list
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => { setSaveTitle(save.defaultTitle); setSaveDate(''); setIsSaveFormOpen(true); }}
+              className="t-btn w-full"
+            >
+              <Bookmark /> Save pack list
+            </button>
+          )}
+        </div>
+      )}
+
+      <button onClick={onReset} disabled={packed === 0} className="t-lnk mx-2 mt-3 disabled:no-underline disabled:text-[#5a5a5a]">
+        Uncheck everything
+      </button>
 
       {isPickerOpen && (
         <InventoryPicker
@@ -471,19 +393,22 @@ export default function PackChecklist({
 
       {/* Undo after a removal */}
       {lastRemoved && (
-        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] sm:bottom-6 inset-x-4 z-[61] flex justify-center pointer-events-none" role="status" aria-live="polite">
-          <div className="pointer-events-auto max-w-sm w-full flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl pl-4 pr-2 py-2 shadow-2xl font-mono text-xs">
-            <Trash2 className="w-4 h-4 text-red-400 shrink-0" />
-            <span className="flex-1 min-w-0 text-slate-200 truncate">Removed {lastRemoved.name}</span>
-            <button
-              onClick={() => { onRestoreEntry(lastRemoved); setLastRemoved(null); }}
-              className="shrink-0 px-3 py-1.5 rounded-lg text-amber-400 hover:bg-amber-500/10 font-bold uppercase"
-            >
-              Undo
-            </button>
+        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] sm:bottom-6 inset-x-2.5 z-[61] flex justify-center pointer-events-none" role="status" aria-live="polite">
+          <div className="t-toast pointer-events-auto">
+            <span className="flex-1 min-w-0 line-clamp-2">Removed {lastRemoved.name}</span>
+            <button onClick={() => { onRestoreEntry(lastRemoved); setLastRemoved(null); }} className="t-btn min-h-[46px] shrink-0">Undo</button>
           </div>
         </div>
       )}
     </section>
+  );
+}
+
+/** "Saved to your pack lists" line with a link to them. */
+export function SavedNote() {
+  return (
+    <p className="flex items-center gap-2 px-2">
+      <Check className="w-[18px] h-[18px] shrink-0" /> Saved to your pack lists <Link href="/packs" className="t-lnk">View</Link>
+    </p>
   );
 }

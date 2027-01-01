@@ -2,16 +2,13 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ClipboardList, Check, Plus, Loader2, Star, AlertTriangle } from 'lucide-react';
+import { Check, Plus, Loader2, Star, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   type GearItem, type PackList,
   formatPackRow, buildPackEntries, applyInventoryAdds, normalizePlan,
 } from '../lib/gear';
 import CloseButton from './CloseButton';
-
-const inputClass =
-  'w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/60';
 
 function formatTripDate(d: string | null) {
   if (!d) return '';
@@ -110,34 +107,26 @@ export default function AddToPackSheet({
   const label = `${item.brand ? `${item.brand} ` : ''}${item.name}`;
 
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-to-pack-title"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl pb-12 sm:pb-6"
-      >
-        <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md flex items-start justify-between gap-3 px-4 pt-4 pb-3 border-b border-slate-800">
-          <div className="min-w-0">
-            <p className="text-xs text-slate-400">Add to pack list</p>
-            <h2 id="add-to-pack-title" className="text-lg font-semibold text-slate-100 leading-tight truncate">{label}</h2>
+    <div className="t-scrim z-[60]" onClick={onClose}>
+      <div className="t-mid max-sm:items-end">
+        <div role="dialog" aria-modal="true" aria-labelledby="add-to-pack-title" onClick={(e) => e.stopPropagation()} className="t-pop">
+          <div className="t-pophead">
+            <div>
+              <p>Add to pack list</p>
+              <h2 id="add-to-pack-title" className="t-h2 mt-1">{label}</h2>
+            </div>
+            <CloseButton onClick={onClose} />
           </div>
-          <CloseButton onClick={onClose} />
-        </div>
 
-        <div className="px-4 pt-4 space-y-2">
           {packs === null ? (
-            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 text-slate-500 animate-spin" /></div>
+            <div className="flex justify-center py-8"><Loader2 className="w-7 h-7 animate-spin" aria-label="Loading your pack lists" /></div>
           ) : (
-            <>
+            <div className="grid gap-2">
               {loadError && (
-                <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-px" /><span>Couldn&apos;t load your pack lists: {loadError}</span>
-                </div>
+                <div role="alert" className="t-msg"><AlertTriangle /><span>Couldn&apos;t load your pack lists: {loadError}</span></div>
               )}
               {packs.length === 0 && !loadError && (
-                <p className="text-sm text-slate-400 py-2">You don&apos;t have any pack lists yet. Start one below.</p>
+                <p className="px-2.5 pb-2">You don&apos;t have any pack lists yet. Start one below.</p>
               )}
               {packs.map((p) => {
                 const on = isOnList(p);
@@ -149,57 +138,49 @@ export default function AddToPackSheet({
                     onClick={() => toggle(p)}
                     disabled={!!busyId}
                     aria-pressed={on}
-                    className={`w-full flex items-center gap-3 px-3 min-h-14 rounded-xl border text-left transition disabled:opacity-70 ${
-                      on ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-slate-800 bg-slate-950/40 hover:border-slate-700'
-                    }`}
+                    className="t-row w-full flex items-center gap-3 py-2 pl-4 pr-2 min-h-[68px] text-left"
                   >
-                    <ClipboardList className={`w-4 h-4 shrink-0 ${on ? 'text-emerald-400' : 'text-slate-400'}`} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-100">
-                        {p.is_favorite && <Star className="w-3.5 h-3.5 fill-current text-white shrink-0" />}
-                        <span className="truncate">{p.title}</span>
+                      <span className="flex items-center gap-1.5">
+                        {p.is_favorite && <Star className="w-4 h-4 fill-current shrink-0" aria-label="Favourite" />}
+                        <span className="t-name line-clamp-2">{p.title}</span>
                       </span>
                       {(date || p.location) && (
-                        <span className="block text-xs text-slate-400 truncate">{[date, p.location].filter(Boolean).join(' · ')}</span>
+                        <span className="block t-mute text-[15px] truncate">{[date, p.location].filter(Boolean).join(', ')}</span>
                       )}
                     </span>
-                    <span className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2.5 min-h-8 rounded-lg ${
-                      on ? 'text-emerald-300' : 'text-amber-400 bg-amber-500/10 border border-amber-500/30'
-                    }`}>
-                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : on ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                    <span className={`shrink-0 inline-flex items-center gap-1.5 font-semibold px-3.5 min-h-[46px] rounded-2xl ${on ? 'bg-[#3dff50]' : 'bg-[#eff0ef]'}`}>
+                      {busy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : on ? <Check className="w-[18px] h-[18px]" /> : <Plus className="w-[18px] h-[18px]" />}
                       {on ? 'Added' : 'Add'}
                     </span>
                   </button>
                 );
               })}
 
-              <form onSubmit={createList} className="pt-3">
-                <p className="text-xs text-slate-400 mb-2">Or start a new pack list with this item</p>
+              <form onSubmit={createList} className="pt-2">
+                <label htmlFor="new-pack-name" className="block px-2.5 pb-1.5 text-[15px] font-medium">Or start a new pack list with this item</label>
                 <div className="flex gap-2">
                   <input
+                    id="new-pack-name"
                     type="text"
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder={`${item.name} trip`}
                     aria-label="New pack list name"
                     maxLength={80}
-                    className={inputClass}
+                    className="t-in"
                   />
-                  <button
-                    type="submit"
-                    disabled={creating}
-                    className="shrink-0 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-mono text-xs font-bold px-4 flex items-center gap-1.5 transition"
-                  >
-                    {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                    NEW
+                  <button type="submit" disabled={creating} className="t-btn shrink-0">
+                    {creating ? <Loader2 className="animate-spin" /> : <Plus />}
+                    New
                   </button>
                 </div>
               </form>
 
-              <p className="pt-2 text-center">
-                <Link href="/packs" className="text-xs font-semibold text-amber-400 hover:text-amber-300">Open my pack lists →</Link>
+              <p className="text-center">
+                <Link href="/packs" className="t-lnk">Open my pack lists</Link>
               </p>
-            </>
+            </div>
           )}
         </div>
       </div>

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'How Tacklebox IQ collects, uses and protects your information.',
 };
 
-const mail = <a href={`mailto:${SUPPORT_EMAIL}`} className="text-amber-400 hover:text-amber-300 font-mono">{SUPPORT_EMAIL}</a>;
+const mail = <a href={`mailto:${SUPPORT_EMAIL}`} className="t-a">{SUPPORT_EMAIL}</a>;
 
 export default function PrivacyPage() {
   return (

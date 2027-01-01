@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
-import { ShoppingBag, Package } from 'lucide-react';
-import Wordmark from '../../../components/Wordmark';
+import PublicHeader from '../../../components/PublicHeader';
 import LegalFooter from '../../../components/LegalFooter';
 import { AmazonLink, AmazonDisclosure } from '../../../components/AmazonLink';
 import { normalizeSupabaseUrl } from '../../../lib/supabase';
@@ -54,63 +53,49 @@ export default async function SharedListPage({ params }: { params: Promise<{ id:
   const list = await loadList(id);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-amber-500 selection:text-slate-950">
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900 pt-[env(safe-area-inset-top)]">
-        <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <Link href="/" className="text-base leading-none hover:opacity-80 transition"><Wordmark /></Link>
-          <Link href="/" className="text-xs font-mono font-bold text-amber-400 hover:text-amber-300 transition whitespace-nowrap">Get the app</Link>
-        </div>
-      </header>
+    <div className="min-h-screen">
+      <PublicHeader action="Get the app" />
 
-      <main className="max-w-xl mx-auto px-4 py-8">
+      <main className="w-full max-w-[880px] mx-auto px-2.5">
         {!list ? (
-          <div className="text-center py-16">
-            <ShoppingBag className="w-10 h-10 text-slate-600 mx-auto mb-4" />
-            <h1 className="text-xl font-bold">This list isn&apos;t available</h1>
-            <p className="text-sm text-slate-400 mt-2">The link may have expired (shared lists last 30 days) or been mistyped.</p>
-            <Link href="/" className="inline-block mt-6 px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono text-xs font-bold transition">
-              ABOUT TACKLEBOX IQ
-            </Link>
+          <div className="px-2 pt-7 pb-10 sm:pt-[60px]">
+            <h1 className="t-h1">This list isn&apos;t available</h1>
+            <p className="mt-2.5">The link may have expired (shared lists last 30 days) or been mistyped.</p>
+            <Link href="/" className="t-btn mt-6">About Tacklebox IQ</Link>
           </div>
         ) : (
           <>
-            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-              <ShoppingBag className="w-6 h-6 text-amber-500" /> {list.title}
-            </h1>
-            <p className="text-xs font-mono text-slate-500 mt-1">
-              {list.items.length} {list.items.length === 1 ? 'item' : 'items'} · shared {formatDate(list.created_at)} · link expires {formatDate(list.expires_at)}
-            </p>
+            <div className="px-2 pt-[26px] pb-[18px] sm:pt-[60px] sm:pb-6">
+              <h1 className="t-h1">{list.title}</h1>
+              <p className="mt-2.5">
+                {list.items.length} {list.items.length === 1 ? 'item' : 'items'}, shared {formatDate(list.created_at)}. Link expires {formatDate(list.expires_at)}.
+              </p>
+            </div>
 
-            <ul className="mt-6 space-y-2.5">
+            <ul className="t-box !py-1.5 !pl-4 sm:!pl-5 divide-y-2 divide-white">
               {list.items.map((item, idx) => (
-                <li key={idx} className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
-                  <span className="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">
-                    <Package className="w-4 h-4 text-slate-500" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    {item.brand && <span className="block text-[10px] font-mono text-amber-400 uppercase">{item.brand}</span>}
-                    <span className="block text-sm font-semibold text-slate-100">{item.name}</span>
-                    {item.detail && <span className="block text-xs font-mono text-slate-500">{item.detail}</span>}
+                <li key={idx} className="flex items-center justify-between gap-3 py-[13px]">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    {item.brand && <span className="block text-[15px] text-[#555]">{item.brand}</span>}
+                    <span className="t-name block text-[18px]">{item.name}</span>
+                    {item.detail && <span className="block text-[15px] text-[#555]">{item.detail}</span>}
                   </div>
-                  <AmazonLink brand={item.brand} name={item.name} />
+                  <AmazonLink brand={item.brand} name={item.name} button />
                 </li>
               ))}
             </ul>
 
-            <AmazonDisclosure className="mt-4 text-center" />
+            <AmazonDisclosure className="px-2 pt-2.5 pb-[26px]" />
 
-            <section className="mt-10 rounded-2xl bg-slate-900 border border-slate-800 p-5 text-center">
-              <p className="text-sm font-bold">Keep your own tackle box sorted</p>
-              <p className="text-xs text-slate-400 mt-1">Tacklebox IQ tracks your gear, plans trips and builds restock lists. Free to use.</p>
-              <Link href="/" className="inline-block mt-4 px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono text-xs font-bold transition">
-                GET STARTED
-              </Link>
+            <section className="t-box">
+              <h2 className="t-h2 px-2.5 pt-3.5 pb-4 leading-[1.05]">Keep your own tackle box sorted</h2>
+              <p className="px-2.5 pb-[18px] text-[17px]">Tacklebox IQ tracks your gear, plans trips and builds restock lists. Free to use.</p>
+              <Link href="/" className="t-btn w-full sm:w-60 sm:ml-2.5 sm:mb-3">Get started</Link>
             </section>
           </>
         )}
+        <LegalFooter className="mt-4" />
       </main>
-
-      <LegalFooter />
     </div>
   );
 }

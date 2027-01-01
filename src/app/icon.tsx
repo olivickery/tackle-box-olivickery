@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-// Browser tab / favicon: amber "IQ" on the app's slate background.
+// Browser tab / favicon: green "IQ" on black.
 export const size = { width: 64, height: 64 };
 export const contentType = 'image/png';
 
@@ -14,9 +14,9 @@ export default function Icon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#020617',
+          background: '#0b0b0b',
           borderRadius: 14,
-          color: '#f59e0b',
+          color: '#3dff50',
           fontSize: 38,
           fontWeight: 800,
           letterSpacing: -2,

@@ -168,7 +168,7 @@ export function defaultPackTitle(species: string[], location: string): string {
 }
 
 function gearDetail(gear: GearItem): string {
-  return [gear.type, gear.color, gear.depth && gear.depth !== 'N/A' ? gear.depth : ''].filter(Boolean).join(' · ');
+  return [gear.type, gear.color, gear.depth && gear.depth !== 'N/A' ? gear.depth : ''].filter(Boolean).join(', ');
 }
 
 /** Everything in the user's tackle box (not restock items), for the add-gear picker. */

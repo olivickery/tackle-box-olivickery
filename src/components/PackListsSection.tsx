@@ -2,9 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import {
-  Calendar, ClipboardList, Edit3, Loader2, MapPin, Fish, Sparkles, Star, Trash2, AlertTriangle,
-} from 'lucide-react';
+import { Loader2, Package, Star } from 'lucide-react';
 import PackChecklist, { type PackEntry } from './PackChecklist';
 import SectionHeader from './SectionHeader';
 import { supabase } from '../lib/supabase';
@@ -227,57 +225,48 @@ export default function PackListsSection({
       {openPackId ? null : (
       <div>
         <SectionHeader
-          icon={<ClipboardList />}
           title="My pack lists"
           subtitle="Saved trip plans and packing checklists."
           onClose={onClose}
         />
 
         {/* Controls */}
-        <div className="mt-5 flex flex-wrap items-center gap-2 font-mono text-xs">
-          <label htmlFor="pack-sort" className="text-slate-500">Sort by</label>
-          <select
-            id="pack-sort"
-            value={sortKey}
-            onChange={(e) => setSortKey(e.target.value as SortKey)}
-            className="bg-slate-900 border border-slate-800 rounded-xl py-2 pl-3 text-base sm:text-xs text-slate-100 focus:border-amber-500 outline-none"
-          >
-            {(Object.keys(SORT_LABELS) as SortKey[]).map(k => (
-              <option key={k} value={k}>{SORT_LABELS[k]}</option>
-            ))}
-          </select>
-          <button
-            onClick={() => setFavouritesOnly(v => !v)}
-            aria-pressed={favouritesOnly}
-            className={`ml-auto flex items-center gap-1.5 px-3 py-2 rounded-full border transition ${
-              favouritesOnly ? 'bg-white text-slate-950 border-white font-bold' : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-600'
-            }`}
-          >
-            <Star className="w-3.5 h-3.5 fill-current" /> Favourites
+        <div className="flex items-end justify-between gap-2.5 pb-3">
+          <label className="grid gap-1 flex-1 min-w-0 max-w-[220px]">
+            <span className="text-sm pl-1">Sort by</span>
+            <select
+              id="pack-sort"
+              value={sortKey}
+              onChange={(e) => setSortKey(e.target.value as SortKey)}
+              className="t-sel min-h-[52px] w-full rounded-[18px] bg-[#eff0ef] pl-3.5 text-base"
+            >
+              {(Object.keys(SORT_LABELS) as SortKey[]).map(k => (
+                <option key={k} value={k}>{SORT_LABELS[k]}</option>
+              ))}
+            </select>
+          </label>
+          <button onClick={() => setFavouritesOnly(v => !v)} aria-pressed={favouritesOnly} className="t-chip on-page min-h-[52px] shrink-0">
+            <Star className="fill-current" /> Favourites
           </button>
         </div>
 
         {/* List */}
-        <div className="mt-5 space-y-3">
+        <div>
           {loading ? (
-            <div className="flex flex-col items-center py-16 text-slate-500 font-mono text-xs">
-              <Loader2 className="w-7 h-7 animate-spin text-amber-500 mb-3" /> Loading your pack lists…
-            </div>
+            <div className="t-empty"><Loader2 className="animate-spin" /> Loading your pack lists…</div>
           ) : loadError ? (
-            <div className="bg-red-500/10 border border-red-500/30 text-red-300 p-4 rounded-xl text-xs font-mono">
+            <div role="alert" className="t-msg on-page">
               Couldn&apos;t load your pack lists. Please refresh and try again.
             </div>
           ) : sortedPacks.length === 0 ? (
-            <div className="text-center py-14 px-6 rounded-2xl border border-dashed border-slate-800 font-mono text-xs text-slate-400">
+            <div className="t-box t-empty">
               {favouritesOnly ? (
                 <p>No favourite pack lists yet. Tap the star on a list to add it.</p>
               ) : (
                 <>
                   <p>No saved pack lists yet.</p>
-                  <p className="mt-1">Plan a trip, then tap <span className="text-slate-200">Save pack list</span>.</p>
-                  <button onClick={onPlanTrip} className="inline-flex items-center gap-1.5 mt-4 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-sans font-bold transition">
-                    <Sparkles className="w-4 h-4" /> Plan a trip
-                  </button>
+                  <p className="mt-1">Plan a trip, then tap <b>Save pack list</b>.</p>
+                  <button onClick={onPlanTrip} className="t-btn mt-5">Plan a trip</button>
                 </>
               )}
             </div>
@@ -286,62 +275,46 @@ export default function PackListsSection({
               const entries = buildPackEntries(pack.plan, items, { hidden: pack.hidden_items, custom: pack.custom_items });
               const packed = pack.checked.filter(id => entries.some(e => e.id === id)).length;
               const pct = entries.length ? Math.round((packed / entries.length) * 100) : 0;
-              const done = entries.length > 0 && packed === entries.length;
+              const photos = entries.map(e => e.image).filter((u): u is string => !!u).slice(0, 4);
               return (
-                <article key={pack.id} className="bg-slate-900/70 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 transition">
-                  <div className="flex items-start gap-3">
-                    <button
-                      onClick={() => onOpenPack(pack.id)}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <h2 className="font-bold text-base text-slate-100 leading-snug">{pack.title}</h2>
-                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
-                        {pack.trip_date && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {formatTripDate(pack.trip_date)}</span>}
-                        {pack.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {pack.location}</span>}
-                        {pack.species.length > 0 && <span className="flex items-center gap-1"><Fish className="w-3 h-3" /> {pack.species.join(', ')}</span>}
-                      </div>
+                <article key={pack.id} className="t-box">
+                  <div className="relative">
+                    <button onClick={() => onOpenPack(pack.id)} tabIndex={-1} aria-hidden="true" className="t-strip">
+                      {photos.length > 0
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? photos.map((src, i) => <img key={`${i}-${src}`} src={src} alt="" loading="lazy" />)
+                        : <span className="t-blank"><Package /></span>}
                     </button>
                     <button
                       onClick={() => updatePack(pack.id, { is_favorite: !pack.is_favorite })}
-                      className={`p-1.5 rounded-full border transition shrink-0 ${
-                        pack.is_favorite ? 'bg-white text-slate-950 border-white' : 'bg-slate-950 text-slate-500 border-slate-700 hover:text-slate-200'
-                      }`}
+                      className="t-nick"
                       aria-label={pack.is_favorite ? 'Remove from favourites' : 'Add to favourites'}
                       aria-pressed={pack.is_favorite}
                     >
-                      <Star className="w-4 h-4 fill-current" />
+                      <Star />
                     </button>
                   </div>
 
-                  <div className="mt-3 flex items-center gap-2 font-mono text-[11px]">
-                    <div className="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                      <div className={`h-full rounded-full ${done ? 'bg-emerald-500' : 'bg-amber-500'}`} style={{ width: `${pct}%` }} />
+                  <div className="px-2 pt-3 pb-1">
+                    <button onClick={() => onOpenPack(pack.id)} className="w-full text-left">
+                      <h2 className="t-h3">{pack.title}</h2>
+                      <span className="mt-1 flex flex-wrap gap-x-3.5 text-[15px]">
+                        {pack.trip_date && <span>{formatTripDate(pack.trip_date)}</span>}
+                        {pack.location && <span>{pack.location}</span>}
+                        {pack.species.length > 0 && <span>{pack.species.join(', ')}</span>}
+                      </span>
+                    </button>
+
+                    <div className="flex items-center gap-3 py-3 text-[15px]">
+                      <div className="t-pb flex-1"><i style={{ width: `${pct}%` }} /></div>
+                      <span>{entries.length ? `${packed} of ${entries.length} packed` : 'No gear'}</span>
                     </div>
-                    <span className={done ? 'text-emerald-400' : 'text-slate-400'}>
-                      {entries.length ? `${packed}/${entries.length} packed` : 'No gear'}
-                    </span>
-                  </div>
 
-                  <div className="mt-3 flex gap-2 font-mono text-xs">
-                    <button
-                      onClick={() => onOpenPack(pack.id)}
-                      className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-white text-slate-950 font-sans font-bold flex items-center justify-center gap-1.5 transition"
-                    >
-                      <ClipboardList className="w-4 h-4" /> Open
-                    </button>
-                    <button
-                      onClick={() => openEdit(pack)}
-                      className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center gap-1.5 transition"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" /> Edit
-                    </button>
-                    <button
-                      onClick={() => setPackToDelete(pack)}
-                      className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 flex items-center gap-1.5 transition"
-                      aria-label={`Delete ${pack.title}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex gap-2">
+                      <button onClick={() => onOpenPack(pack.id)} className="t-btn flex-1 min-h-[46px]" aria-label={`Open ${pack.title}`}>Open</button>
+                      <button onClick={() => openEdit(pack)} className="t-btn3" aria-label={`Edit ${pack.title}`}>Edit</button>
+                      <button onClick={() => setPackToDelete(pack)} className="t-btn3" aria-label={`Delete ${pack.title}`}>Delete</button>
+                    </div>
                   </div>
                 </article>
               );
@@ -354,17 +327,16 @@ export default function PackListsSection({
       {/* Checklist (/packs/<id>) */}
       {openPackId && !openPack && !loading && (
         <div>
-          <SectionHeader icon={<ClipboardList />} title="Pack list not found" onClose={onClosePack} closeLabel="Back to my pack lists" />
-          <p className="text-xs text-slate-400 font-mono">It may have been deleted.</p>
+          <SectionHeader title="Pack list not found" subtitle="It may have been deleted." onClose={onClosePack} closeLabel="Back to my pack lists" />
         </div>
       )}
       {openPackId && !openPack && loading && (
-        <div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-amber-500" /></div>
+        <div className="t-empty"><Loader2 className="animate-spin" aria-label="Loading" /></div>
       )}
       {openPack && (
         <PackChecklist
           title={openPack.title}
-          tripLabel={[formatTripDate(openPack.trip_date), openPack.location, openPack.species.join(', '), openPack.conditions].filter(Boolean).join(' · ')}
+          tripLabel={[formatTripDate(openPack.trip_date), openPack.location, openPack.species.join(', '), openPack.conditions].filter(Boolean).join(', ')}
           tactics={openPack.plan.trip_summary}
           entries={openEntries}
           gaps={openGaps}
@@ -391,44 +363,31 @@ export default function PackListsSection({
 
       {/* Rename / date */}
       {editingPack && (
-        <div className="fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-          <div className="min-h-full flex items-start sm:items-center justify-center p-4 pb-12">
-            <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl font-mono text-xs">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-sans font-bold text-lg text-slate-100">Edit pack list</h2>
+        <div className="t-scrim z-[70]" role="dialog" aria-modal="true" aria-labelledby="edit-pack-title">
+          <div className="t-mid">
+            <div className="t-pop">
+              <div className="t-pophead">
+                <div><h2 id="edit-pack-title" className="t-h2">Edit pack list</h2></div>
                 <CloseButton onClick={() => setEditingPack(null)} />
               </div>
-              <label htmlFor="edit-title" className="block text-slate-400 mb-1.5 uppercase font-bold text-[10px]">Name</label>
-              <input
-                id="edit-title"
-                type="text"
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-                maxLength={80}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-100 focus:border-amber-500 outline-none text-base sm:text-xs"
-              />
-              <label htmlFor="edit-date" className="block text-slate-400 mt-4 mb-1.5 uppercase font-bold text-[10px]">Trip date (optional)</label>
-              <div className="flex gap-2">
-                <input
-                  id="edit-date"
-                  type="date"
-                  value={editDate}
-                  onChange={(e) => setEditDate(e.target.value)}
-                  className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-100 focus:border-amber-500 outline-none text-base sm:text-xs [color-scheme:dark]"
-                />
-                {editDate && (
-                  <button onClick={() => setEditDate('')} className="px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">Clear</button>
-                )}
-              </div>
-              <div className="flex gap-2 mt-6">
-                <button onClick={() => setEditingPack(null)} className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
-                <button
-                  onClick={saveEdit}
-                  disabled={isSavingEdit || !editTitle.trim()}
-                  className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-sans font-bold transition disabled:opacity-60 flex items-center justify-center gap-2"
-                >
-                  {isSavingEdit && <Loader2 className="w-4 h-4 animate-spin" />} Save
-                </button>
+              <div className="grid gap-3.5">
+                <label className="t-field">
+                  <span>Name</span>
+                  <input id="edit-title" type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={80} className="t-in" />
+                </label>
+                <div className="t-field">
+                  <span><label htmlFor="edit-date">Trip date (optional)</label></span>
+                  <div className="flex gap-2">
+                    <input id="edit-date" type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} className="t-in flex-1" />
+                    {editDate && <button onClick={() => setEditDate('')} className="t-btn3">Clear</button>}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => setEditingPack(null)} className="t-btn3">Cancel</button>
+                  <button onClick={saveEdit} disabled={isSavingEdit || !editTitle.trim()} className="t-btn flex-1">
+                    {isSavingEdit && <Loader2 className="animate-spin" />} Save
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -437,24 +396,21 @@ export default function PackListsSection({
 
       {/* Delete */}
       {packToDelete && (
-        <div className="fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-slate-900 border border-red-500/30 rounded-2xl p-6 shadow-2xl text-center">
-            <div className="w-12 h-12 bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-100">Delete this pack list?</h3>
-            <p className="text-xs text-slate-400 font-mono mt-1">
-              <span className="text-slate-200 font-bold">{packToDelete.title}</span> will be deleted. Your gear and restock list aren&apos;t affected.
-            </p>
-            <div className="flex gap-3 mt-6">
-              <button onClick={() => setPackToDelete(null)} className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs py-2.5 rounded-xl transition">Cancel</button>
-              <button
-                onClick={confirmDelete}
-                disabled={isDeleting}
-                className="flex-1 bg-red-600 hover:bg-red-500 text-white font-sans font-bold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5"
-              >
-                {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Trash2 className="w-4 h-4" /> Delete</>}
-              </button>
+        <div className="t-scrim z-[70]" role="alertdialog" aria-modal="true" aria-labelledby="delete-pack-title">
+          <div className="t-mid">
+            <div className="t-pop">
+              <div className="px-2.5 pt-3 pb-5">
+                <h3 id="delete-pack-title" className="t-h2">Delete this pack list?</h3>
+                <p className="mt-2.5 [overflow-wrap:anywhere]">
+                  <b>{packToDelete.title}</b> will be deleted. Your gear and restock list aren&apos;t affected.
+                </p>
+              </div>
+              <div className="t-two">
+                <button onClick={() => setPackToDelete(null)} className="t-btn3 min-h-[54px]">Cancel</button>
+                <button onClick={confirmDelete} disabled={isDeleting} className="t-btn2 min-h-[54px]">
+                  {isDeleting ? <Loader2 className="animate-spin" aria-label="Deleting" /> : 'Delete'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

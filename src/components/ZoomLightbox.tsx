@@ -298,7 +298,7 @@ export default function ZoomLightbox({
     }
   };
 
-  const backdropOpacity = Math.max(0.35, 0.9 - dragDown / 400);
+  const backdropOpacity = Math.max(0.35, 0.92 - dragDown / 400);
 
   return (
     <div
@@ -307,39 +307,31 @@ export default function ZoomLightbox({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center overflow-hidden select-none"
-      style={{ touchAction: 'none', backgroundColor: `rgb(2 6 23 / ${backdropOpacity})` }}
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden select-none"
+      style={{ touchAction: 'none', backgroundColor: `rgb(11 11 11 / ${backdropOpacity})` }}
     >
       <button
         onClick={onClose}
-        className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 p-2.5 rounded-full bg-slate-900/80 text-slate-200 border border-slate-700/80 hover:bg-slate-800 hover:text-white transition z-50 shadow-xl"
+        className="t-close absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-50 !bg-white"
         title="Close"
         aria-label="Close"
       >
-        <X className="w-6 h-6" />
+        <X />
       </button>
 
       {hasMany && (
         <>
-          <div className="absolute top-[calc(1.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/80 border border-slate-700/80 text-xs font-mono text-slate-200 pointer-events-none z-50" aria-live="polite">
+          <div className="absolute top-[calc(1.25rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 px-3 py-1 rounded-xl bg-white text-[#0b0b0b] text-[15px] font-semibold pointer-events-none z-50" aria-live="polite">
             {index + 1} / {images.length}
           </div>
           {index > 0 && (
-            <button
-              onClick={() => go(index - 1, -80)}
-              className="max-sm:hidden absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-slate-900/80 text-slate-200 border border-slate-700/80 hover:bg-slate-800 hover:text-white transition z-50 shadow-xl"
-              aria-label="Previous photo"
-            >
-              <ChevronLeft className="w-6 h-6" />
+            <button onClick={() => go(index - 1, -80)} className="t-close max-sm:hidden absolute left-4 top-1/2 -translate-y-1/2 z-50 !bg-white" aria-label="Previous photo">
+              <ChevronLeft />
             </button>
           )}
           {index < images.length - 1 && (
-            <button
-              onClick={() => go(index + 1, 80)}
-              className="max-sm:hidden absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-slate-900/80 text-slate-200 border border-slate-700/80 hover:bg-slate-800 hover:text-white transition z-50 shadow-xl"
-              aria-label="Next photo"
-            >
-              <ChevronRight className="w-6 h-6" />
+            <button onClick={() => go(index + 1, 80)} className="t-close max-sm:hidden absolute right-4 top-1/2 -translate-y-1/2 z-50 !bg-white" aria-label="Next photo">
+              <ChevronRight />
             </button>
           )}
         </>
@@ -351,7 +343,7 @@ export default function ZoomLightbox({
         src={src}
         alt={hasMany ? `Photo ${index + 1} of ${images.length}` : 'Zoomed photo'}
         draggable={false}
-        className="max-w-[calc(100vw-2rem)] max-h-[90vh] object-contain rounded-xl shadow-2xl will-change-transform"
+        className="max-w-[calc(100vw-1.25rem)] max-h-[90vh] object-contain rounded-[21px] will-change-transform"
         style={{
           transform: `translate3d(${view.x + dragX}px, ${view.y + dragDown}px, 0) scale(${view.scale})`,
           transition: animate ? 'transform 220ms ease-out' : 'none',
@@ -361,26 +353,16 @@ export default function ZoomLightbox({
       />
 
       {canEdit && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-[calc(100%-2rem)] max-w-sm">
-          {editError && <p className="px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-500/40 text-xs text-red-200 text-center">{editError}</p>}
+        <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-[calc(100%-1.25rem)] max-w-sm">
+          {editError && <p role="alert" className="t-msg text-[#0b0b0b]">{editError}</p>}
           {previewing ? (
-            <div className="flex items-center gap-2 p-1.5 rounded-full bg-slate-900/90 border border-slate-700 shadow-xl backdrop-blur-md">
-              <button
-                onClick={() => setShowOriginal((o) => !o)}
-                aria-pressed={showOriginal}
-                className="px-3 min-h-10 rounded-full text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
-              >
+            <div className="flex items-center gap-1 p-1.5 rounded-[22px] bg-white text-[#0b0b0b]">
+              <button onClick={() => setShowOriginal((o) => !o)} aria-pressed={showOriginal} className="t-btn3 px-3.5">
                 {showOriginal ? 'Showing original' : 'Compare'}
               </button>
-              <button onClick={clearPreview} disabled={!!busy} className="px-3 min-h-10 rounded-full text-xs font-semibold text-slate-300 hover:bg-slate-800 transition disabled:opacity-50">
-                Cancel
-              </button>
-              <button
-                onClick={saveEnhanced}
-                disabled={!!busy}
-                className="px-4 min-h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
-              >
-                {busy === 'saving' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Save
+              <button onClick={clearPreview} disabled={!!busy} className="t-btn3 px-3.5">Cancel</button>
+              <button onClick={saveEnhanced} disabled={!!busy} className="t-btn min-h-[46px]">
+                {busy === 'saving' ? <Loader2 className="animate-spin" /> : <Check />} Save
               </button>
             </div>
           ) : isEnhanced && !toolsOpen && !busy ? (
@@ -388,26 +370,18 @@ export default function ZoomLightbox({
               onClick={() => setToolsOpen(true)}
               aria-label="Photo tools: enhance again or revert"
               title="Enhanced photo: tap for Enhance or Revert"
-              className="w-11 h-11 rounded-full bg-slate-900/90 border border-amber-500/40 text-amber-300 hover:bg-slate-800 flex items-center justify-center shadow-xl backdrop-blur-md transition"
+              className="t-close !bg-white"
             >
-              <Wand2 className="w-4 h-4" />
+              <Wand2 />
             </button>
           ) : (
             <div className="flex items-center gap-2">
-              <button
-                onClick={runEnhance}
-                disabled={!!busy}
-                className="px-4 min-h-11 rounded-full bg-slate-900/90 border border-amber-500/40 text-amber-300 hover:bg-slate-800 text-sm font-semibold flex items-center gap-2 shadow-xl backdrop-blur-md transition disabled:opacity-60"
-              >
-                {busy === 'enhancing' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />} Enhance
+              <button onClick={runEnhance} disabled={!!busy} className="t-btn3">
+                {busy === 'enhancing' ? <Loader2 className="animate-spin" /> : <Wand2 />} Enhance
               </button>
               {isEnhanced && onRevertEnhanced && (
-                <button
-                  onClick={revert}
-                  disabled={!!busy}
-                  className="px-4 min-h-11 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 hover:bg-slate-800 text-sm font-semibold flex items-center gap-2 shadow-xl backdrop-blur-md transition disabled:opacity-60"
-                >
-                  {busy === 'reverting' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Undo2 className="w-4 h-4" />} Revert
+                <button onClick={revert} disabled={!!busy} className="t-btn3">
+                  {busy === 'reverting' ? <Loader2 className="animate-spin" /> : <Undo2 />} Revert
                 </button>
               )}
             </div>
@@ -422,7 +396,7 @@ export default function ZoomLightbox({
       ))}
 
       {view.scale > 1.01 && (
-        <div className={`absolute ${canEdit ? 'bottom-24' : 'bottom-6'} left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/80 border border-slate-700/80 text-[11px] font-mono text-slate-300 pointer-events-none`}>
+        <div className={`absolute ${canEdit ? 'bottom-24' : 'bottom-6'} left-1/2 -translate-x-1/2 px-3 py-1 rounded-xl bg-white text-[#0b0b0b] text-sm font-semibold pointer-events-none`}>
           {view.scale.toFixed(1)}×
         </div>
       )}

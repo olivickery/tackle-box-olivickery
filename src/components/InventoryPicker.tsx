@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Package, Plus, Search, X } from 'lucide-react';
+import { Check, Package, Plus, Search } from 'lucide-react';
 import type { PackEntry } from './PackChecklist';
 import CloseButton from './CloseButton';
 
@@ -40,52 +40,41 @@ export default function InventoryPicker({ items, onListIds, onAdd, onClose }: Pr
   };
 
   return (
-    <div className="fixed inset-0 z-[65] bg-slate-950/95 backdrop-blur-sm flex justify-center" role="dialog" aria-modal="true" aria-label="Add gear from your tackle box">
-      <div className="w-full max-w-lg h-full flex flex-col bg-slate-900 sm:border-x border-slate-800 font-mono text-xs">
+    <div className="fixed inset-0 z-[65] bg-white flex justify-center" role="dialog" aria-modal="true" aria-label="Add gear from your tackle box">
+      <div className="w-full max-w-[780px] h-full flex flex-col">
         {/* Header, search, type chips */}
-        <div className="px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-3 border-b border-slate-800 space-y-3 shrink-0">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-sans font-bold text-lg text-slate-100">Add from your tackle box</h2>
+        <div className="px-2.5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 space-y-3 shrink-0">
+          <div className="flex items-start justify-between gap-3 px-2">
+            <h2 className="t-h1 pt-1 max-sm:text-[26px]">Add from your tackle box</h2>
             <CloseButton onClick={onClose} />
           </div>
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="t-find !max-w-none">
+            <Search />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search your gear..."
+              placeholder="Search your gear…"
               aria-label="Search your gear"
-              className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl pl-10 pr-3 py-2.5 text-base sm:text-xs text-slate-100 placeholder-slate-500 outline-none [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
           {types.length > 1 && (
-            <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {[null, ...types].map(t => {
-                const active = typeFilter === t;
-                return (
-                  <button
-                    key={t ?? 'all'}
-                    onClick={() => setTypeFilter(t)}
-                    aria-pressed={active}
-                    className={`shrink-0 px-3 py-1.5 rounded-full border whitespace-nowrap transition ${
-                      active ? 'bg-slate-100 text-slate-950 border-slate-100 font-bold' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'
-                    }`}
-                  >
-                    {t ?? 'All'}
-                  </button>
-                );
-              })}
+            <div className="-mx-2.5 px-2.5 py-1 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {[null, ...types].map(t => (
+                <button key={t ?? 'all'} onClick={() => setTypeFilter(t)} aria-pressed={typeFilter === t} className="t-chip on-page shrink-0 whitespace-nowrap">
+                  {t ?? 'All'}
+                </button>
+              ))}
             </div>
           )}
         </div>
 
         {/* Scrolling list */}
-        <div className="flex-1 overflow-y-auto px-4 py-3">
+        <div className="flex-1 overflow-y-auto px-2.5 pb-3">
           {visible.length === 0 ? (
-            <p className="text-slate-500 text-center py-12">{items.length === 0 ? 'Your tackle box is empty.' : 'No gear matches.'}</p>
+            <p className="t-empty">{items.length === 0 ? 'Your tackle box is empty.' : 'No gear matches.'}</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="t-box t-ck">
               {visible.map(item => {
                 const onList = onListIds.has(item.id);
                 const isSelected = onList || selected.includes(item.id);
@@ -96,36 +85,23 @@ export default function InventoryPicker({ items, onListIds, onAdd, onClose }: Pr
                       onClick={() => toggle(item.id)}
                       disabled={onList}
                       aria-pressed={isSelected}
-                      className={`w-full text-left flex items-center gap-3 p-2.5 rounded-xl border transition ${
-                        onList
-                          ? 'bg-slate-900 border-slate-800 opacity-60'
-                          : isSelected
-                            ? 'bg-amber-500/10 border-amber-500/40'
-                            : 'bg-slate-950 border-slate-800 hover:border-slate-700'
-                      }`}
+                      className="t-ckrow"
                     >
-                      <span className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
-                        onList ? 'bg-slate-600 border-slate-600 text-slate-900'
-                          : isSelected ? 'bg-amber-500 border-amber-500 text-slate-950' : 'border-slate-600'
-                      }`}>
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
+                      <span className="t-th">
+                        {item.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.image} alt="" loading="lazy" />
+                        ) : (
+                          <span className="t-blank"><Package /></span>
+                        )}
                       </span>
-                      {item.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.image} alt="" loading="lazy" className="w-12 h-12 object-cover rounded-lg shrink-0" />
-                      ) : (
-                        <span className="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center shrink-0">
-                          <Package className="w-4 h-4 text-slate-500" />
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-slate-100">
-                          {item.brand && <span className="text-amber-400">{item.brand} </span>}
-                          {item.name}
-                        </span>
-                        {item.detail && <span className="block text-[10px] text-slate-500 truncate">{item.detail}</span>}
+                      <span className="min-w-0">
+                        {item.brand && <span className="block">{item.brand}</span>}
+                        <span className="t-name block">{item.name}</span>
+                        {item.detail && <span className="block t-mute text-[15px]">{item.detail}</span>}
+                        {onList && <span className="t-tag black mt-1">On list</span>}
                       </span>
-                      {onList && <span className="text-[10px] text-slate-400 shrink-0">On list</span>}
+                      <span className="t-tick"><Check /></span>
                     </button>
                   </li>
                 );
@@ -135,14 +111,10 @@ export default function InventoryPicker({ items, onListIds, onAdd, onClose }: Pr
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 px-4 pt-3 pb-8 sm:pb-4 border-t border-slate-800 flex gap-2 bg-slate-900">
-          <button onClick={onClose} className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
-          <button
-            onClick={() => onAdd(selected)}
-            disabled={selected.length === 0}
-            className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-sans font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-40"
-          >
-            <Plus className="w-4 h-4" />
+        <div className="shrink-0 px-2.5 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-2 bg-white">
+          <button onClick={onClose} className="t-btn3 !bg-[#eff0ef]">Cancel</button>
+          <button onClick={() => onAdd(selected)} disabled={selected.length === 0} className="t-btn flex-1">
+            {selected.length > 0 && <Plus />}
             {selected.length === 0 ? 'Tick items to add' : `Add ${selected.length} ${selected.length === 1 ? 'item' : 'items'}`}
           </button>
         </div>
